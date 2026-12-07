@@ -1,23 +1,23 @@
 {
-  "timestamp": "2026-12-06T07:41:06.573367+00:00",
-  "timestamp_cn": "2026-12-06 15:41 GMT+8",
-  "price_usd": 1394.53,
-  "price_change_24h": -1.04106,
-  "market_cap": 170522632163,
-  "circulating_supply": 122279248.96971057,
-  "holder_count": 215926769,
-  "active_addr_7d": 872229,
+  "timestamp": "2026-12-07T08:22:54.127055+00:00",
+  "timestamp_cn": "2026-12-07 16:22 GMT+8",
+  "price_usd": 1495.38,
+  "price_change_24h": 7.05705,
+  "market_cap": 182858619713,
+  "circulating_supply": 122282198.38264152,
+  "holder_count": 216042575,
+  "active_addr_7d": 926730,
   "whale_top100_pct": 12.63,
-  "burn_rate_daily": 721.4,
-  "stablecoin_mcap_b": 127.27,
-  "stablecoin_change_30d": -6.22,
-  "staked_pct": 36.48,
-  "total_staked": 44604902,
-  "stake_conc_top5": 36.1,
+  "burn_rate_daily": 51.2,
+  "stablecoin_mcap_b": 127.86,
+  "stablecoin_change_30d": -5.02,
+  "staked_pct": 36.52,
+  "total_staked": 44652401,
+  "stake_conc_top5": 36.0,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.7
+      "pct": 21.6
     },
     {
       "name": "Binance staked ETH",
@@ -36,19 +36,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3043,
-  "burn_issuance_pct": 23.71,
+  "issuance_daily": 3045,
+  "burn_issuance_pct": 1.68,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-05",
-    "active_addr_7d": "2026-12-05",
-    "whale_top100_pct": "2026-12-06",
-    "burn_rate_daily": "2026-12-06",
-    "stablecoin_mcap_b": "2026-12-06",
-    "stablecoin_change_30d": "2026-12-06",
-    "staked_pct": "2026-12-05",
-    "total_staked": "2026-12-05",
-    "stake_conc_top5": "2026-12-06"
+    "holder_count": "2026-12-06",
+    "active_addr_7d": "2026-12-06",
+    "whale_top100_pct": "2026-12-07",
+    "burn_rate_daily": "2026-12-07",
+    "stablecoin_mcap_b": "2026-12-07",
+    "stablecoin_change_30d": "2026-12-07",
+    "staked_pct": "2026-12-06",
+    "total_staked": "2026-12-06",
+    "stake_conc_top5": "2026-12-07"
   }
 }
