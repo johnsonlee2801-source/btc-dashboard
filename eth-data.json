@@ -1,23 +1,23 @@
 {
-  "timestamp": "2026-12-12T14:51:58.843888+00:00",
-  "timestamp_cn": "2026-12-12 22:51 GMT+8",
-  "price_usd": 1473.88,
-  "price_change_24h": 3.6288,
-  "market_cap": 180250924221,
-  "circulating_supply": 122296604.30582263,
-  "holder_count": 216686588,
-  "active_addr_7d": 912644,
+  "timestamp": "2026-12-13T13:31:49.189468+00:00",
+  "timestamp_cn": "2026-12-13 21:31 GMT+8",
+  "price_usd": 1473.87,
+  "price_change_24h": 0.36617,
+  "market_cap": 180253653568,
+  "circulating_supply": 122299599.62347218,
+  "holder_count": 216805329,
+  "active_addr_7d": 905964,
   "whale_top100_pct": 12.79,
-  "burn_rate_daily": 35.1,
-  "stablecoin_mcap_b": 129.62,
-  "stablecoin_change_30d": -2.19,
+  "burn_rate_daily": 24.8,
+  "stablecoin_mcap_b": 129.81,
+  "stablecoin_change_30d": -1.43,
   "staked_pct": 36.44,
-  "total_staked": 44558473,
-  "stake_conc_top5": 35.9,
+  "total_staked": 44568146,
+  "stake_conc_top5": 36.1,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.5
+      "pct": 21.6
     },
     {
       "name": "Binance staked ETH",
@@ -36,19 +36,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3041,
-  "burn_issuance_pct": 1.15,
+  "issuance_daily": 3042,
+  "burn_issuance_pct": 0.82,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-11",
-    "active_addr_7d": "2026-12-11",
-    "burn_rate_daily": "2026-12-12",
-    "stablecoin_mcap_b": "2026-12-12",
-    "stablecoin_change_30d": "2026-12-12",
-    "staked_pct": "2026-12-11",
-    "total_staked": "2026-12-11",
-    "stake_conc_top5": "2026-12-12",
-    "whale_top100_pct": "2026-12-11"
+    "holder_count": "2026-12-12",
+    "active_addr_7d": "2026-12-12",
+    "whale_top100_pct": "2026-12-13",
+    "burn_rate_daily": "2026-12-13",
+    "stablecoin_mcap_b": "2026-12-13",
+    "stablecoin_change_30d": "2026-12-13",
+    "staked_pct": "2026-12-12",
+    "total_staked": "2026-12-12",
+    "stake_conc_top5": "2026-12-13"
   }
 }
