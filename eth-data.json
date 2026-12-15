@@ -1,23 +1,23 @@
 {
-  "timestamp": "2026-12-14T14:18:16.595624+00:00",
-  "timestamp_cn": "2026-12-14 22:18 GMT+8",
-  "price_usd": 1455.61,
-  "price_change_24h": -1.6979,
-  "market_cap": 178024979556,
-  "circulating_supply": 122302541.70025364,
-  "holder_count": 216889001,
-  "active_addr_7d": 852684,
-  "whale_top100_pct": 12.8,
-  "burn_rate_daily": 51.4,
-  "stablecoin_mcap_b": 129.77,
-  "stablecoin_change_30d": -1.17,
-  "staked_pct": 36.43,
-  "total_staked": 44547308,
-  "stake_conc_top5": 36.0,
+  "timestamp": "2026-12-15T19:35:37.459375+00:00",
+  "timestamp_cn": "2026-12-16 03:35 GMT+8",
+  "price_usd": 1412.79,
+  "price_change_24h": -2.33404,
+  "market_cap": 172799784496,
+  "circulating_supply": 122305507.9561188,
+  "holder_count": 216996038,
+  "active_addr_7d": 837379,
+  "whale_top100_pct": 12.82,
+  "burn_rate_daily": 78.7,
+  "stablecoin_mcap_b": 129.87,
+  "stablecoin_change_30d": -1.48,
+  "staked_pct": 36.45,
+  "total_staked": 44575723,
+  "stake_conc_top5": 35.9,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.6
+      "pct": 21.5
     },
     {
       "name": "Binance staked ETH",
@@ -25,7 +25,7 @@
     },
     {
       "name": "ether.fi Stake",
-      "pct": 4.3
+      "pct": 4.4
     },
     {
       "name": "Rocket Pool",
@@ -36,19 +36,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3041,
-  "burn_issuance_pct": 1.69,
+  "issuance_daily": 3042,
+  "burn_issuance_pct": 2.59,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-13",
-    "active_addr_7d": "2026-12-13",
-    "whale_top100_pct": "2026-12-14",
-    "burn_rate_daily": "2026-12-14",
-    "stablecoin_mcap_b": "2026-12-14",
-    "stablecoin_change_30d": "2026-12-14",
-    "staked_pct": "2026-12-13",
-    "total_staked": "2026-12-13",
-    "stake_conc_top5": "2026-12-14"
+    "holder_count": "2026-12-14",
+    "active_addr_7d": "2026-12-14",
+    "whale_top100_pct": "2026-12-15",
+    "burn_rate_daily": "2026-12-15",
+    "stablecoin_mcap_b": "2026-12-15",
+    "stablecoin_change_30d": "2026-12-15",
+    "staked_pct": "2026-12-14",
+    "total_staked": "2026-12-14",
+    "stake_conc_top5": "2026-12-15"
   }
 }
