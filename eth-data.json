@@ -1,23 +1,23 @@
 {
-  "timestamp": "2026-12-15T19:35:37.459375+00:00",
-  "timestamp_cn": "2026-12-16 03:35 GMT+8",
-  "price_usd": 1412.79,
-  "price_change_24h": -2.33404,
-  "market_cap": 172799784496,
-  "circulating_supply": 122305507.9561188,
-  "holder_count": 216996038,
-  "active_addr_7d": 837379,
-  "whale_top100_pct": 12.82,
-  "burn_rate_daily": 78.7,
-  "stablecoin_mcap_b": 129.87,
-  "stablecoin_change_30d": -1.48,
-  "staked_pct": 36.45,
-  "total_staked": 44575723,
-  "stake_conc_top5": 35.9,
+  "timestamp": "2026-12-16T11:46:21.251390+00:00",
+  "timestamp_cn": "2026-12-16 19:46 GMT+8",
+  "price_usd": 1374.56,
+  "price_change_24h": -0.87667,
+  "market_cap": 168120080147,
+  "circulating_supply": 122308451.473155,
+  "holder_count": 217121182,
+  "active_addr_7d": 820554,
+  "whale_top100_pct": 12.84,
+  "burn_rate_daily": 62.1,
+  "stablecoin_mcap_b": 129.64,
+  "stablecoin_change_30d": -1.46,
+  "staked_pct": 36.41,
+  "total_staked": 44534704,
+  "stake_conc_top5": 36.2,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.5
+      "pct": 21.7
     },
     {
       "name": "Binance staked ETH",
@@ -36,19 +36,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3042,
-  "burn_issuance_pct": 2.59,
+  "issuance_daily": 3041,
+  "burn_issuance_pct": 2.04,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-14",
-    "active_addr_7d": "2026-12-14",
-    "whale_top100_pct": "2026-12-15",
-    "burn_rate_daily": "2026-12-15",
-    "stablecoin_mcap_b": "2026-12-15",
-    "stablecoin_change_30d": "2026-12-15",
-    "staked_pct": "2026-12-14",
-    "total_staked": "2026-12-14",
-    "stake_conc_top5": "2026-12-15"
+    "holder_count": "2026-12-15",
+    "active_addr_7d": "2026-12-15",
+    "whale_top100_pct": "2026-12-16",
+    "burn_rate_daily": "2026-12-16",
+    "stablecoin_mcap_b": "2026-12-16",
+    "stablecoin_change_30d": "2026-12-16",
+    "staked_pct": "2026-12-15",
+    "total_staked": "2026-12-15",
+    "stake_conc_top5": "2026-12-16"
   }
 }
