@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-18T05:29:39.595433+00:00",
-  "timestamp_cn": "2026-12-18 13:29 GMT+8",
-  "price_usd": 1422.54,
-  "price_change_24h": 1.66581,
-  "market_cap": 173986684731,
-  "circulating_supply": 122314364.2023352,
-  "holder_count": 217384478,
-  "active_addr_7d": 775699,
+  "timestamp": "2026-12-19T05:20:43.834865+00:00",
+  "timestamp_cn": "2026-12-19 13:20 GMT+8",
+  "price_usd": 1554.01,
+  "price_change_24h": 9.02087,
+  "market_cap": 190084085435,
+  "circulating_supply": 122317330.21718603,
+  "holder_count": 217513507,
+  "active_addr_7d": 767889,
   "whale_top100_pct": 12.88,
-  "burn_rate_daily": 41.3,
-  "stablecoin_mcap_b": 130.2,
-  "stablecoin_change_30d": -0.88,
-  "staked_pct": 36.43,
-  "total_staked": 44559978,
+  "burn_rate_daily": 37.6,
+  "stablecoin_mcap_b": 130.11,
+  "stablecoin_change_30d": -0.74,
+  "staked_pct": 36.44,
+  "total_staked": 44566320,
   "stake_conc_top5": 36.3,
   "stake_conc_leaders": [
     {
@@ -36,19 +36,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3041,
-  "burn_issuance_pct": 1.36,
+  "issuance_daily": 3042,
+  "burn_issuance_pct": 1.24,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-17",
-    "active_addr_7d": "2026-12-17",
-    "whale_top100_pct": "2026-12-18",
-    "burn_rate_daily": "2026-12-18",
-    "stablecoin_mcap_b": "2026-12-18",
-    "stablecoin_change_30d": "2026-12-18",
-    "staked_pct": "2026-12-17",
-    "total_staked": "2026-12-17",
-    "stake_conc_top5": "2026-12-18"
+    "holder_count": "2026-12-18",
+    "active_addr_7d": "2026-12-18",
+    "burn_rate_daily": "2026-12-19",
+    "stablecoin_mcap_b": "2026-12-19",
+    "stablecoin_change_30d": "2026-12-19",
+    "staked_pct": "2026-12-18",
+    "total_staked": "2026-12-18",
+    "stake_conc_top5": "2026-12-19",
+    "whale_top100_pct": "2026-12-18"
   }
 }
