@@ -1,31 +1,31 @@
 {
-  "timestamp": "2026-12-21T05:47:47.276871+00:00",
-  "timestamp_cn": "2026-12-21 13:47 GMT+8",
-  "price_usd": 1507.91,
-  "price_change_24h": -2.24768,
-  "market_cap": 184456769739,
-  "circulating_supply": 122323306.66246583,
-  "holder_count": 217720831,
-  "active_addr_7d": 759187,
+  "timestamp": "2026-12-22T06:47:49.588253+00:00",
+  "timestamp_cn": "2026-12-22 14:47 GMT+8",
+  "price_usd": 1452.85,
+  "price_change_24h": -4.37473,
+  "market_cap": 177721555072,
+  "circulating_supply": 122326274.7600512,
+  "holder_count": 217800843,
+  "active_addr_7d": 758702,
   "whale_top100_pct": 12.89,
-  "burn_rate_daily": 15.0,
-  "stablecoin_mcap_b": 130.57,
-  "stablecoin_change_30d": 1.56,
+  "burn_rate_daily": 34.7,
+  "stablecoin_mcap_b": 130.32,
+  "stablecoin_change_30d": 1.52,
   "staked_pct": 36.45,
-  "total_staked": 44584591,
-  "stake_conc_top5": 36.0,
+  "total_staked": 44588384,
+  "stake_conc_top5": 36.9,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.6
+      "pct": 22.2
     },
     {
       "name": "Binance staked ETH",
-      "pct": 8.2
+      "pct": 8.3
     },
     {
       "name": "ether.fi Stake",
-      "pct": 4.4
+      "pct": 4.5
     },
     {
       "name": "Rocket Pool",
@@ -37,18 +37,18 @@
     }
   ],
   "issuance_daily": 3042,
-  "burn_issuance_pct": 0.49,
+  "burn_issuance_pct": 1.14,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-20",
-    "active_addr_7d": "2026-12-20",
-    "burn_rate_daily": "2026-12-21",
-    "stablecoin_mcap_b": "2026-12-21",
-    "stablecoin_change_30d": "2026-12-21",
-    "staked_pct": "2026-12-19",
-    "total_staked": "2026-12-19",
-    "stake_conc_top5": "2026-12-21",
+    "holder_count": "2026-12-21",
+    "active_addr_7d": "2026-12-21",
+    "burn_rate_daily": "2026-12-22",
+    "stablecoin_mcap_b": "2026-12-22",
+    "stablecoin_change_30d": "2026-12-22",
+    "staked_pct": "2026-12-21",
+    "total_staked": "2026-12-21",
+    "stake_conc_top5": "2026-12-22",
     "whale_top100_pct": "2026-12-20"
   }
 }
