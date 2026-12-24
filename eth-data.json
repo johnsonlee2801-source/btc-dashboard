@@ -1,27 +1,27 @@
 {
-  "timestamp": "2026-12-23T06:08:01.212733+00:00",
-  "timestamp_cn": "2026-12-23 14:08 GMT+8",
-  "price_usd": 1520.95,
-  "price_change_24h": 4.07685,
-  "market_cap": 186056485019,
-  "circulating_supply": 122329229.58173625,
-  "holder_count": 217913130,
-  "active_addr_7d": 746510,
-  "whale_top100_pct": 12.89,
-  "burn_rate_daily": 45.3,
-  "stablecoin_mcap_b": 130.29,
-  "stablecoin_change_30d": 1.46,
-  "staked_pct": 36.45,
-  "total_staked": 44588384,
-  "stake_conc_top5": 36.2,
+  "timestamp": "2026-12-24T06:14:11.796260+00:00",
+  "timestamp_cn": "2026-12-24 14:14 GMT+8",
+  "price_usd": 1542.62,
+  "price_change_24h": 1.48807,
+  "market_cap": 188712635486,
+  "circulating_supply": 122332152.42829268,
+  "holder_count": 218038688,
+  "active_addr_7d": 729041,
+  "whale_top100_pct": null,
+  "burn_rate_daily": 36.4,
+  "stablecoin_mcap_b": 129.86,
+  "stablecoin_change_30d": 1.01,
+  "staked_pct": 36.47,
+  "total_staked": 44606510,
+  "stake_conc_top5": 35.7,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.7
+      "pct": 21.4
     },
     {
       "name": "Binance staked ETH",
-      "pct": 8.3
+      "pct": 8.2
     },
     {
       "name": "ether.fi Stake",
@@ -36,19 +36,18 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3042,
-  "burn_issuance_pct": 1.49,
+  "issuance_daily": 3043,
+  "burn_issuance_pct": 1.2,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-22",
-    "active_addr_7d": "2026-12-22",
-    "burn_rate_daily": "2026-12-23",
-    "stablecoin_mcap_b": "2026-12-23",
-    "stablecoin_change_30d": "2026-12-23",
-    "staked_pct": "2026-12-21",
-    "total_staked": "2026-12-21",
-    "stake_conc_top5": "2026-12-23",
-    "whale_top100_pct": "2026-12-20"
+    "holder_count": "2026-12-23",
+    "active_addr_7d": "2026-12-23",
+    "burn_rate_daily": "2026-12-24",
+    "stablecoin_mcap_b": "2026-12-24",
+    "stablecoin_change_30d": "2026-12-24",
+    "staked_pct": "2026-12-23",
+    "total_staked": "2026-12-23",
+    "stake_conc_top5": "2026-12-24"
   }
 }
