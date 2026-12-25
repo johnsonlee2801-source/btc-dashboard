@@ -1,23 +1,23 @@
 {
-  "timestamp": "2026-12-24T06:14:11.796260+00:00",
-  "timestamp_cn": "2026-12-24 14:14 GMT+8",
-  "price_usd": 1542.62,
-  "price_change_24h": 1.48807,
-  "market_cap": 188712635486,
-  "circulating_supply": 122332152.42829268,
-  "holder_count": 218038688,
-  "active_addr_7d": 729041,
+  "timestamp": "2026-12-25T06:12:51.316007+00:00",
+  "timestamp_cn": "2026-12-25 14:12 GMT+8",
+  "price_usd": 1575.4,
+  "price_change_24h": 2.14131,
+  "market_cap": 192724821656,
+  "circulating_supply": 122335083.2830464,
+  "holder_count": 218138878,
+  "active_addr_7d": 729352,
   "whale_top100_pct": null,
-  "burn_rate_daily": 36.4,
-  "stablecoin_mcap_b": 129.86,
-  "stablecoin_change_30d": 1.01,
+  "burn_rate_daily": 33.2,
+  "stablecoin_mcap_b": 130.19,
+  "stablecoin_change_30d": 1.6,
   "staked_pct": 36.47,
   "total_staked": 44606510,
-  "stake_conc_top5": 35.7,
+  "stake_conc_top5": 35.9,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.4
+      "pct": 21.5
     },
     {
       "name": "Binance staked ETH",
@@ -29,7 +29,7 @@
     },
     {
       "name": "Rocket Pool",
-      "pct": 1.1
+      "pct": 1.0
     },
     {
       "name": "StakeWise V3",
@@ -37,17 +37,17 @@
     }
   ],
   "issuance_daily": 3043,
-  "burn_issuance_pct": 1.2,
+  "burn_issuance_pct": 1.09,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-23",
-    "active_addr_7d": "2026-12-23",
-    "burn_rate_daily": "2026-12-24",
-    "stablecoin_mcap_b": "2026-12-24",
-    "stablecoin_change_30d": "2026-12-24",
+    "holder_count": "2026-12-24",
+    "active_addr_7d": "2026-12-24",
+    "burn_rate_daily": "2026-12-25",
+    "stablecoin_mcap_b": "2026-12-25",
+    "stablecoin_change_30d": "2026-12-25",
     "staked_pct": "2026-12-23",
     "total_staked": "2026-12-23",
-    "stake_conc_top5": "2026-12-24"
+    "stake_conc_top5": "2026-12-25"
   }
 }
