@@ -1,0 +1,37 @@
+name: Check ETH MVRV release
+on:
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    outputs:
+      refresh: ${{ steps.check.outputs.refresh }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - id: check
+        run: python -B scripts/eth_mvrv.py
+  refresh:
+    needs: probe
+    if: needs.probe.outputs.refresh == 'true' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Request the standard serialized snapshot and deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-observatory.yml --repo "$GITHUB_REPOSITORY" --ref master

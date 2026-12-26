@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import binance_futures  # noqa: E402
 import build_observatory as B  # noqa: E402
 import signals as S  # noqa: E402
+import eth_mvrv as cm
 
 NOW = datetime(2026, 11, 2, 12, tzinfo=timezone.utc)
 
@@ -53,18 +54,34 @@ class BuildContractTests(unittest.TestCase):
         cls.btc = B.build_asset('BTC', closes, store, fear, NOW)
         cls.eth = B.build_asset('ETH', closes, {'series': {'eth_mvrv': store['series']['mvrv']}}, fear, NOW)
 
-    def test_eth_mvrv_available_from_day_seven_expires_after_day_eight(self):
-        self.assertEqual(B.publication_lag('ETH', 'mvrv'), 7)
-        self.assertEqual(B.publication_lag('ETH', 'realized_price'), 7)
+    def test_eth_mvrv_uses_only_coin_metrics_and_expires_after_next_close_plus_24h(self):
+        self.assertEqual(B.publication_lag('ETH', 'mvrv'), 1)
+        self.assertEqual(B.publication_lag('ETH', 'realized_price'), 1)
         self.assertEqual(B.publication_lag('BTC', 'mvrv'), 1)
         closes = synthetic_closes()
-        for age in (7, 8, 9):
+        for age in (1, 2, 3):
             day = (NOW.date() - timedelta(days=age)).isoformat()
-            asset = B.build_asset('ETH', closes, {'series': {'eth_mvrv': {day: 0.72}}}, {}, NOW)
+            stamp = datetime.fromisoformat(day + 'T00:00:00+00:00').timestamp() + 27 * 3600
+            series = {cm.KEY: {day: 0.8}, cm.PRICE: {day: 1600}, cm.DONE: {day: stamp},
+                      'eth_mvrv': {day: 1.12, '2026-11-02': 0.5}}
+            asset = B.build_asset('ETH', closes, {'series': series}, {}, NOW)
             item = next(i for i in asset['groups'][0]['items'] if i['key'] == 'mvrv')
-            self.assertEqual(item['asOf'], day)
-            self.assertIs(item['triggered'], True if age <= 8 else None)
-            self.assertEqual(asset['score']['known'], 6 if age <= 8 else 5)
+            self.assertEqual((item['source'], item['value'], item['asOf']), ('Coin Metrics', 0.8, day))
+            self.assertEqual(item['delayHours'], 3)
+            self.assertEqual(item['comparison']['secondary'], 1.12)
+            self.assertIs(item['triggered'], True if age <= 2 else None)
+            self.assertEqual(asset['score']['known'], 6 if age <= 2 else 5)
+            if age <= 2:
+                self.assertEqual(item['gap']['triggerPrice'], 2000)
+                self.assertEqual(asset['metrics']['realized_price']['value'], 2000)
+            else:
+                self.assertNotIn('realized_price', asset['metrics'])
+                self.assertFalse(any(r['label'] == '实现价格' for r in asset['ladder']))
+
+    def test_no_fallback_to_delayed_series_for_scoring(self):
+        item = next(i for i in self.eth['groups'][0]['items'] if i['key'] == 'mvrv')
+        self.assertIsNone(item['triggered'])
+        self.assertIsNone(item['value'])
 
     def test_btc_payload_has_every_section_the_page_reads(self):
         for key in ('groups', 'metrics', 'score', 'verdict', 'scoreHistory', 'combo', 'scoreBacktest', 'band',

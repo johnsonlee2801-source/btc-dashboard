@@ -59,3 +59,9 @@ test('exchange reserves need their own recent observation',()=>{
   assert.equal(M.reserveFresh(anchor,{asOf:'2026-10-30T00:00:00Z'},NOW),false);
   assert.equal(M.reserveFresh('2026-11-03T00:00:00Z',{asOf:'2026-11-02T00:00:00Z'},NOW),false,'future anchor');
 });
+
+test('ETH daily observation expires 24 hours after the next close',()=>{
+  const signal=item({key:'mvrv',value:0.8364,threshold:1,asOf:'2026-12-25',maxAgeDays:2});
+  assert.equal(M.itemState(signal,Date.parse('2026-12-27T23:59:59Z')),true);
+  assert.equal(M.itemState(signal,Date.parse('2026-12-28T00:00:00Z')),null);
+});

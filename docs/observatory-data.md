@@ -32,11 +32,17 @@
 - `api/distribution-radar.js` 也固定到新加坡，避免美国访客访问时同样失败。
   每个数据源要通过品种、成功码和时效校验才算可用（失败只记录固定错误码，不转发上游内容）；合约/现货成交比只用两侧都拿到的同一组交易所；有数据的指标权重不足 70% 时返回“数据不足”、不出分。同一实例 30 秒内复用结果，上游 418/429 的主机按 Retry-After 暂停。
 
+### ETH MVRV
+
+- [Coin Metrics Community](https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=eth&metrics=CapMVRVCur,PriceUSD,AssetEODCompletionTime&frequency=1d&paging_from=end&page_size=10) 提供日度 MVRV、美元价格和日终完成时间。按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名、非商业使用。本站解析日度值，计算实现价格、信号和历史回测。
+- 历史库存入独立的 cm_eth_mvrv、cm_eth_price_usd、cm_eth_eod_completion 序列。首次拉取全史，常规刷新校对最近 32 天。实现价格为同日美元价格除以 MVRV。回测仅使用决策日 UTC 收盘前已经完成且有效的值，收益参考 Binance 日收盘。历史补录不倒填到发布前。
+- 每小时第 13 分钟检查新数据或修订，有变化时发起原有快照流程。日线 D 在 D+1 零点 UTC 收盘，D+2 收盘时仍未取得 D+1 的值即告警，D+3 零点起不再使用 D。上游任务和 GitHub 调度可能延迟。
+
 ### BGeometrics 免费额度
 
 每 IP 每小时 10 次、每天 15 次；整段序列接口返回近 4 年日度数据，但部分序列（SOPR、MVRV-Z、Puell）比 snapshot 晚约 5 天发布。做法：
 
-- ETH MVRV 免费序列延迟 7 天。每轮对照 UTC 当日减 7 天，落后时优先刷新，两次成功抓取至少间隔 3 小时。保留观测日期，超过 8 天停止参与判断并由全站健康检查单独告警。回测按延迟 7 天计算。
+- ETH MVRV 免费序列延迟 7 天，单独保存，仅供同日对照，不加入主源历史。
 - snapshot（1 次调用）每天补最新的 BTC MVRV / Z / SOPR / Puell / 实现价格 / 哈希率；
 - 核心序列（STH 成本、STH 盈利占比、全网盈利占比、LTH 30 天净变化、1k–10k BTC 地址余额）每 20 小时刷新；其他每 2–7 天；
 - STH-MVRV = 价格 ÷ STH 成本、价格 ÷ LTH 成本由本站自算（与官方值误差 <0.3%），不再单独调用；
@@ -76,7 +82,7 @@ ETH 6 项低位条件（周线 RSI、Mayer、价/200 周线、90 天回撤、Pi 
 - 亮起后 90 天价格变化的中位数与上涨占比；
 - "3 个月低点"= 前后各 45 天内最低收盘；低点 ±7 天内亮过即算覆盖。
 
-价格类信号样本从 2017 年起；链上类从 2022-11 起（BGeometrics 免费历史），只覆盖一轮熊转牛，页面上注明。
+价格类信号样本从 2017 年起；BGeometrics 链上类从 2022-11 起，只覆盖一轮熊转牛，页面上注明。
 
 ## 验证
 

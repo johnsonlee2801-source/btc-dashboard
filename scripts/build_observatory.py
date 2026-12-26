@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import binance_futures  # noqa: E402
 import checkonchain  # noqa: E402
+import eth_mvrv as cm  # noqa: E402
 import onchain_store  # noqa: E402
 import options_rr  # noqa: E402
 import signals as S  # noqa: E402
@@ -75,7 +76,7 @@ NOTES = {
     'price_ma200w': '日收盘 ÷ 200 周均线（完整 UTC 周收盘均值）。',
     'fear': 'Alternative.me 恐慌与贪婪指数（BTC 市场情绪）。',
     'drawdown90': '距近 90 个完整日收盘高点的回撤，未使用日内最高价。',
-    'eth_mvrv': 'ETH 市值 ÷ 实现市值（BGeometrics）。免费数据延迟 7 天发布，日期为实际观测日。超过 8 天不参与判断。',
+    'eth_mvrv': 'ETH 市值 ÷ 实现市值。采用 Coin Metrics 日度数据，按 UTC 收盘。次日数据在收盘后 24 小时仍未到达，原值停止参与判断。回测按日终计算完成时间纳入，缺失日不补入其他来源。',
 }
 
 
@@ -355,9 +356,11 @@ def build_table(symbol, closes, store, fear_alt):
                 if cost and cost[1] > 0:
                     table[key][day] = p / cost[1]
     else:
-        table['mvrv'] = dict(series.get('eth_mvrv', {}))
-        # ETH realized price follows from MVRV on the same day.
-        table['realized_price'] = {day: price[day] / v for day, v in table['mvrv'].items() if price.get(day) and v}
+        table['mvrv'] = dict(series.get(cm.KEY, {}))
+        prices = series.get(cm.PRICE, {})
+        table['realized_price'] = {day: prices[day] / v for day, v in table['mvrv'].items()
+                                   if prices.get(day) and v > 0}
+        table['cm_available'] = cm.available_history(series)
     return table
 
 
@@ -370,7 +373,7 @@ def publication_lag(symbol, key):
     if key in PRICE_KEYS:
         return 0  # closed daily candles and the fear index are out the same day
     if symbol == 'ETH' and key in ('mvrv', 'realized_price'):
-        return onchain_store.ETH_MVRV_DELAY_DAYS
+        return 1  # earliest availability; historical signals use actual completion days
     return 1      # BGeometrics series, and anything derived from them, land the next day
 
 
@@ -393,6 +396,19 @@ def item_payload(item, table, today, price_series, backtest_end, lags=None, days
             payload['gap'].update(triggerPrice=target[1], movePct=(target[1] / close - 1) * 100)
     elif latest:
         payload.update(value=series[latest], asOf=latest, stale=True)
+    if label == 'ETH MVRV':
+        payload.update(source=cm.SOURCE, sourceUrl=cm.URL + '&page_size=10', licenseUrl=cm.LICENSE)
+        if found:
+            target = table['realized_price'].get(day)
+            if target:
+                payload['gap'].update(triggerPrice=target, movePct=(threshold / value - 1) * 100)
+        available = table['cm_available']
+        if available and min(available) <= backtest_end:
+            lit = S.lit_set(available, op, threshold)
+            payload['backtest'] = S.backtest(lit, price_series, max(min(available), min(price_series)), backtest_end)
+            if payload['backtest']:
+                payload['backtest']['availableDays'] = sum(day in available for day in price_series if day <= backtest_end)
+        return payload
     if series:
         start = max(min(series), min(price_series))
         lit = S.lit_days(series, item, days or sorted(price_series), (lags or {}).get(key, 0))
@@ -421,6 +437,11 @@ def build_asset(symbol, closes, store, fear_alt, now):
                        'items': [item_payload(i, table, eval_day, price, backtest_end, lags, days) for i in group['items']]})
     raw = {}
     for key in ('price', 'ma200d', 'ma200w', 'high90', 'drawdown90', 'sth_cost', 'lth_cost', 'realized_price', 'true_mean'):
+        if symbol == 'ETH' and key == 'realized_price':
+            cost = S.asof(table[key], eval_day, cm.MAX_AGE)
+            if cost:
+                raw[key] = metric(cost[1], cost[0], cm.SOURCE, 72, '同日 Coin Metrics ETH 美元价格 ÷ MVRV')
+            continue
         found = S.asof(table.get(key, {}), today, 9 if key == 'ma200w' else 4)
         if found:
             raw[key] = metric(found[1], found[0], KEY_SOURCE.get(key, 'Binance'), 216 if key == 'ma200w' else 72 if key in ('price', 'ma200d', 'high90', 'drawdown90') else 120,
@@ -499,10 +520,27 @@ def build_asset(symbol, closes, store, fear_alt, now):
         combo_line = {d: min(S.asof(table['sth_cost'], d, 4)[1], table['high90'][d] * 0.8)
                       for d in history_days if S.asof(table['sth_cost'], d, 4) and d in table['high90']}
     else:
+        out['methodVersion'] = 'flowhunt-eth-cm-v1'
+        m = next(i for i in groups[0]['items'] if i['key'] == 'mvrv')
+        series = store.get('series', {})
+        done = series.get(cm.DONE, {}).get(m['asOf'])
+        if done:
+            m['completedAt'] = datetime.fromtimestamp(done, timezone.utc).isoformat()
+            m['delayHours'] = round((done - datetime.fromisoformat(m['asOf'] + 'T00:00:00+00:00').timestamp()) / 3600 - 24, 2)
+        reference = series.get('eth_mvrv', {})
+        overlap = reference.keys() & table['mvrv'].keys()
+        if overlap:
+            day = max(overlap)
+            m['comparison'] = {'asOf': day, 'primary': table['mvrv'][day], 'secondary': reference[day],
+                               'source': 'BGeometrics'}
         lit_counts = {}
         for d in days:
             n = 0
             for item in groups_def[0]['items']:
+                if item[0] == 'mvrv':
+                    value = table['cm_available'].get(d)
+                    n += value is not None and S.evaluate(item[2], item[3], value)
+                    continue
                 found = S.asof(table.get(item[0], {}), d, item[6], lags.get(item[0], 0))
                 n += bool(found and S.evaluate(item[2], item[3], found[1]))
             lit_counts[d] = n
@@ -525,7 +563,7 @@ def build_asset(symbol, closes, store, fear_alt, now):
         rung('200 周均线', table['ma200w'][today], today, '价格/200周均线 <1', 'Binance')
     if table['high90'].get(today):
         rung('90天高点 × 0.8', table['high90'][today] * 0.8, today, '回撤 ≥20%' + ('（组合②）' if symbol == 'BTC' else ''), 'Binance')
-    cost_age = 8 if symbol == 'ETH' else 4  # same windows as the MVRV / cost signals
+    cost_age = cm.MAX_AGE if symbol == 'ETH' else 4  # same windows as the MVRV / cost signals
     for key, label, meaning in (('true_mean', 'True Mean', '活跃投资者平均成本'),
                                 ('sth_cost', 'STH 成本', '跌破即组合①；STH-MVRV <1'),
                                 ('mvrv_z_m1_price', 'MVRV-Z = −1 价', 'MVRV Z ≤ −1'),
@@ -533,8 +571,8 @@ def build_asset(symbol, closes, store, fear_alt, now):
                                 ('lth_cost', 'LTH 成本', '长期持有者平均成本')):
         found = S.asof(table.get(key, {}), eval_day, cost_age)
         if found:
-            source = KEY_SOURCE.get(key, 'checkonchain') if symbol == 'BTC' else 'BGeometrics（由 ETH MVRV 换算）'
-            rung(label, found[1], found[0], meaning, source)
+            source = KEY_SOURCE.get(key, 'checkonchain') if symbol == 'BTC' else 'Coin Metrics（同日 ETH 美元价格 ÷ MVRV）'
+            rung(label, found[1], found[0], 'ETH MVRV <1' if symbol == 'ETH' else meaning, source)
     ladder.sort(key=lambda r: -r['value'])
     out['ladder'] = ladder
     out['history'] = [{'date': d, 'close': price[d], 'ma200': round(table['ma200d'][d], 2) if d in table['ma200d'] else None,
@@ -555,6 +593,7 @@ def main():
     if not args.offline_onchain:
         store, chain_errors = onchain_store.refresh(store, now)
         errors.extend(chain_errors)
+        errors.extend(cm.refresh(store, now))
         store, cc_errors = checkonchain.refresh(store, now)
         errors.extend(cc_errors)
         onchain_store.save(store, args.store)

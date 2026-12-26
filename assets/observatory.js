@@ -27,7 +27,7 @@
     if(['lth_net30','whale_net30'].includes(item.key))return signed(v);
     if(['supply_profit','supply_profit_deep','sth_profit','sth_profit_deep','drawdown90'].includes(item.key))return fmt(v,1);
     if(['weekly_rsi','weekly_rsi_deep','fear'].includes(item.key))return fmt(v,0);
-    if(item.key==='sopr')return fmt(v,4);
+    if(item.key==='sopr'||(!isBTC&&item.key==='mvrv'))return fmt(v,4);
     return fmt(v,2);
   }
   function gapText(item,state){
@@ -200,11 +200,15 @@
   }
   function detail(i){
     const st=M.itemState(i,now()),gp=gapText(i,st),bt=i.backtest;
+    const cm=!isBTC&&i.key==='mvrv'&&i.source==='Coin Metrics',ref=i.comparison;
     showDialog(i.label,`<div class="detail-value tabular">${esc(valueText(i))}<small> ${esc(i.unit)}</small></div>
       <table><tr><th>触发线</th><td>${esc(opText(i.op))} ${esc(i.threshold)}${esc(i.unit)}</td></tr><tr><th>当前状态</th><td>${st===true?'已亮':st===false?'未亮 · '+esc(gp.text):'数据缺失或过期，不参与判断'}</td></tr>
-      <tr><th>数据日期</th><td>${esc(i.asOf||'—')}（有效期 ${i.maxAgeDays} 天）</td></tr><tr><th>来源</th><td>${i.sourceUrl?`<a href="${esc(i.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(i.source)}</a>`:esc(i.source||'—')}</td></tr></table>
+      <tr><th>数据日期</th><td>${esc(i.asOf||'—')}${cm?'（UTC 日线）':'（有效期 '+i.maxAgeDays+' 天）'}</td></tr><tr><th>来源</th><td>${i.sourceUrl?`<a href="${esc(i.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(i.source)}</a>`:esc(i.source||'—')}</td></tr></table>
+      ${cm&&i.completedAt?`<p>日终计算完成于 ${esc(bj(i.completedAt,true))}（北京时间），距收盘 ${esc(fmt(i.delayHours))} 小时。</p>
+      ${ref?`<p>同日核对（${esc(ref.asOf)}） · Coin Metrics ${esc(fmt(ref.primary,4))}，BGeometrics ${esc(fmt(ref.secondary,4))}。后者仅作参考。</p>`:''}
+      <p class="muted">Coin Metrics Community · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a> · 本站换算实现价格并计算信号与回测。</p>`:''}
       ${i.note?`<p>${esc(i.note)}</p>`:''}
-      <h3>历史回测</h3>${bt?`<table><tr><th>样本区间</th><td>${esc(bt.start)} → ${esc(bt.end)}（${bt.sampleDays} 天）</td></tr><tr><th>亮起</th><td>${bt.litDays} 天，${bt.episodes} 段（间隔 >7 天算新的一段）</td></tr>
+      <h3>历史回测</h3>${bt?`<table><tr><th>样本区间</th><td>${esc(bt.start)} → ${esc(bt.end)}（${bt.sampleDays} 天${cm&&finite(bt.availableDays)?'，其中可核验 '+bt.availableDays+' 天':''}）</td></tr><tr><th>亮起</th><td>${bt.litDays} 天，${bt.episodes} 段（间隔 >7 天算新的一段）</td></tr>
       <tr><th>亮起后 90 天</th><td>${bt.forwardN?`中位 ${esc(pct(bt.forwardMedianPct,1))}，上涨占比 ${bt.forwardUpPct}%（${bt.forwardN} 个可观测日）`:'样本末端，尚无 90 天后数据'}</td></tr>
       <tr><th>覆盖 3 月低点</th><td>${bt.lowsCovered} / ${bt.lows}（低点 ±7 天内亮过）</td></tr><tr><th>亮时靠近低点</th><td>${finite(bt.nearLowPct)?bt.nearLowPct+'% 的亮起日距某个 3 月低点 ≤30 天':'—'}</td></tr></table>
       <p class="muted">3 月低点 = 前后各 45 天内的最低收盘。回测基于同一公开数据源，样本有限，历史表现不代表未来。</p>`:'<p>该指标历史数据不足，暂未回测。</p>'}`);
@@ -212,8 +216,8 @@
 
   // ---------------------------------------------------------------- side panels
   function renderLadder(){
-    const p=livePrice();
-    $('ladder').innerHTML=`<div class="panel-title"><h2 id="ladderTitle">价格阶梯</h2><span>跌到哪里点亮什么</span></div><div class="ladder">${(asset.ladder||[]).map(r=>{
+    const p=livePrice(),mvrv=isBTC?null:asset.groups[0].items.find(i=>i.key==='mvrv');
+    $('ladder').innerHTML=`<div class="panel-title"><h2 id="ladderTitle">价格阶梯</h2><span>跌到哪里点亮什么</span></div><div class="ladder">${(asset.ladder||[]).filter(r=>isBTC||r.label!=='实现价格'||M.itemFresh(mvrv,now())).map(r=>{
       const self=r.label==='最近日收盘',mv=self?null:M.move(r.value,p),below=finite(p)&&p<r.value;
       return `<div class="rung ${self?'self':''}"><span><i class="${self?'blue':below?'green':''}"></i>${esc(r.label)}<small>${esc(r.meaning)}${r.meaning?' · ':''}${esc(md(r.asOf))}</small></span><b class="tabular">${esc(kmoney(r.value))}</b><em class="${below&&!self?'positive':''}">${self?'日收盘':esc(pct(mv,1))}</em></div>`;
     }).join('')}</div><p class="panel-note">百分比相对实时价格。绿色 = 价格已在该线下方。</p>`;
@@ -310,7 +314,7 @@
     const age=(now()-Date.parse(data.generatedAt))/3600000;
     const parts=[];
     if(age>14)parts.push(`研究快照已 ${Math.floor(age)} 小时未更新，过期数据按原日期显示。`);
-    if(missing.length)parts.push(`${missing.length} 项信号数据缺失或过期（${missing.map(i=>i.label).join('、')}），这些项不计为"未亮"，指数按 0 计。`);
+    if(missing.length)parts.push(`${missing.length} 项信号数据缺失或过期（${missing.map(i=>i.label).join('、')}），${isBTC?'指数按 0 计':'不参与判断'}。`);
     notice(parts.length?'<strong>数据说明</strong>　'+esc(parts.join(' ')):'');
   }
   function render(){
@@ -322,7 +326,7 @@
     <h3>组合信号</h3><p>两条同时满足才亮：① 价格跌破短期持有者成本（STH 实现价格）；② 价格距近 90 个完整日收盘高点跌 ≥20%。触发价 = min(STH 成本, 90 天高点 × 0.8)。</p>
     <h3>触发价怎么算</h3><p>Mayer、价/200周线、MVRV、STH-MVRV 都等于"价格 ÷ 某个成本或均线"，短期内分母几乎不动，所以触发价 = 当前价 × 阈值 ÷ 当前值。MVRV Z-Score 的触发价取 checkonchain 公布的 Z = −1 对应价格，NUPL 的触发价即实现价格。其余指标（如盈利占比、RSI、SOPR）与价格不是简单比例，只显示"差多少"。</p>
     <h3>回测</h3><p>对每项信号：统计样本期内亮起的天数与段数（间隔 >7 天算新的一段）；亮起后 90 天的价格变化（中位数、上涨占比）；以及覆盖了多少个"3 个月低点"（前后各 45 天内最低收盘，低点前后 7 天内亮过即算覆盖）。价格类信号用 Binance 2017 年起的日线；checkonchain 的链上序列从 2017 年起；BGeometrics 免费接口只有 2022-11 起的数据，样本只覆盖一轮熊转牛，结论需谨慎。</p>
-    <h3>数据与时效</h3><p>价格：Binance 完整 UTC 日收盘（USDT 计价）。链上：BGeometrics（盈利占比、SOPR、MVRV、Puell、STH 成本、实现价格、哈希率）与 checkonchain 公开图表（MVRV Z-Score、NUPL、矿工收入/成本、LTH 与各规模实体 30 天净变化、True Mean、LTH 成本），按实际日期判断时效。STH-MVRV 由本站用价格与 STH 成本自算。哈希带由全网哈希率 30/60 日均线计算；Pi Cycle 底部 = 150 日 EMA ÷ (0.745 × 471 日均线)。25Δ 风险逆转由 Deribit 期权标记 IV 计算并插值到 30 天。日度信号默认 3–4 天有效（ETH MVRV 因发布延迟为 8 天），周线指标按日展开后 2 天、情绪 2 天、合约 12 小时；过期即不参与判断。回测与指数历史考虑了发布延迟。BGeometrics 的 BTC 链上数据按延迟 1 天计算，ETH MVRV 按延迟 7 天计算。</p>
+    <h3>数据与时效</h3><p>价格：Binance 完整 UTC 日收盘（USDT 计价）。链上：BGeometrics（盈利占比、SOPR、MVRV、Puell、STH 成本、实现价格、哈希率）与 checkonchain 公开图表（MVRV Z-Score、NUPL、矿工收入/成本、LTH 与各规模实体 30 天净变化、True Mean、LTH 成本），按实际日期判断时效。STH-MVRV 由本站用价格与 STH 成本自算。哈希带由全网哈希率 30/60 日均线计算；Pi Cycle 底部 = 150 日 EMA ÷ (0.745 × 471 日均线)。25Δ 风险逆转由 Deribit 期权标记 IV 计算并插值到 30 天。日度信号默认 3–4 天有效（ETH MVRV 单独计算），周线指标按日展开后 2 天、情绪 2 天、合约 12 小时；过期即不参与判断。回测与指数历史考虑了发布延迟。BGeometrics 的 BTC 链上数据按延迟 1 天计算，ETH MVRV 采用 Coin Metrics 的日终计算完成时间，每小时检查更新。新一日收盘满 24 小时仍未发布时，旧值停止参与判断。BGeometrics 的 ETH 数据只用于同日对照。</p>
     <h3>阈值与口径差异</h3><p>阈值沿用常见的链上研究口径；MVRV Z-Score 不同数据商的标准差算法不同，本站使用 checkonchain 口径，阈值 ≤ −1。巨鲸/散户为 checkonchain 实体分组，>10k 档含交易所。</p>
     <h3>价格位置带</h3><p>参考线 = max(200 日均线, STH 成本)。收盘连续 28 天站在参考线上方即进入"线上 满28天"，之后要连续 28 天收在线下才退出——一两天跌破不会重置。低于 200 周均线单独成档。</p><p>仅作研究参考，不构成投资建议。</p>`;
   }
@@ -353,7 +357,7 @@
   }
   $('refresh').addEventListener('click',load);
   document.addEventListener('click',e=>{if(e.target.closest('[data-method]'))showDialog('口径与回测方法',methodHTML());});
-  $('sourcesButton').addEventListener('click',()=>showDialog('数据来源',`<p>每个信号卡片都能点开看原始日期与来源。研究快照每 6 小时生成；行情每 30 秒刷新。</p><h3>使用的公开来源</h3><table>${(data?.sources||[]).map(s=>`<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a></td></tr>`).join('')}</table>${data?.errors?.length?`<h3>本次快照的源请求失败</h3><p>${data.errors.slice(0,8).map(e=>esc(e.error+' · '+e.url.replace(/^https?:\/\//,'').slice(0,70))).join('<br>')}</p><p>失败的项保留原观测日期，按原日期判断是否过期。</p>`:''}`));
+  $('sourcesButton').addEventListener('click',()=>showDialog('数据来源',`<p>每个信号卡片都能点开看原始日期与来源。研究快照每 6 小时生成，ETH MVRV 每小时检查并按需更新。行情每 30 秒刷新。</p><h3>使用的公开来源</h3><table>${(data?.sources||[]).map(s=>`<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a></td></tr>`).join('')}</table>${data?.errors?.length?`<h3>本次快照的源请求失败</h3><p>${data.errors.slice(0,8).map(e=>esc(e.error+' · '+e.url.replace(/^https?:\/\//,'').slice(0,70))).join('<br>')}</p><p>失败的项保留原观测日期，按原日期判断是否过期。</p>`:''}`));
   $('closeDialog').addEventListener('click',()=>$('infoDialog').close());
   $('infoDialog').addEventListener('click',e=>{if(e.target===$('infoDialog'))$('infoDialog').close();});
   let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(asset)renderTrend();},200);});
@@ -365,6 +369,7 @@
   }
   setInterval(()=>{if(!document.hidden&&asset)loadQuote();},30000);
   setInterval(()=>{if(!document.hidden&&asset)keepFocus(render);},300000);
+  if(!isBTC)setInterval(()=>{if(!document.hidden&&!$('refresh').disabled)load();},3600000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&asset)keepFocus(()=>{render();loadQuote();});});
   load();
 })();

@@ -59,7 +59,8 @@ def item(days_ago=1, value=1.0, max_age=3):
 def asset(n):
     items = [item() for _ in range(n)]
     if n == 6:
-        items[-1] = dict(item(7, 0.72, 8), key="mvrv", triggered=True, op="<", threshold=1)
+        items[-1] = dict(item(1, 0.84, 2), key="mvrv", triggered=True, op="<", threshold=1,
+                         source="Coin Metrics", completedAt=iso(8))
     deriv = {k: {"value": 1.0, "asOf": iso(1), "maxAgeHours": 12} for k in ("funding", "long_short", "top_position", "dvol", "rr25")}
     return {"metrics": {"price": {"value": 78000.0, "asOf": day(1)}},
             "groups": [{"items": items}], "derivatives": deriv}
@@ -162,7 +163,8 @@ class MainTests(unittest.TestCase):
         self.assertFails(m, "研究快照: ETH 有效信号 ≥4")
 
     def test_eth_mvrv_independently_monitored_even_with_five_good_signals(self):
-        for change in ({"asOf": day(9)}, {"value": 0}, {"triggered": None}, {"key": "other"}):
+        for change in ({"asOf": day(3)}, {"asOf": day(0)}, {"value": 0}, {"triggered": None},
+                       {"source": "BGeometrics"}, {"completedAt": iso(-1)}, {"key": "other"}):
             with self.subTest(change=change):
                 self.assertFails(lambda d: d["/data/observatory.json"]["assets"]["ETH"]["groups"][0]["items"][-1].update(change),
                                  "研究快照: ETH MVRV 有效且参与判断")

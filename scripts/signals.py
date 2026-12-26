@@ -281,8 +281,8 @@ ETH_GROUPS = [
          ('price_ma200w', '价格 / 200周均线', '<', 1, '', True, 2),
          ('drawdown90', '距90天高点回撤', '>=', 20, '%', False, 3),
          ('pi_bottom', 'Pi Cycle 底部', '<', 1, '', False, 3),
-         # BGeometrics publishes free ETH MVRV 7 days late; a tighter window would never be fresh.
-         ('mvrv', 'ETH MVRV', '<', 1, '', True, 8),
+         # Allow 24h for the next Coin Metrics daily close to be published.
+         ('mvrv', 'ETH MVRV', '<', 1, '', True, 2),
      ]},
 ]
 

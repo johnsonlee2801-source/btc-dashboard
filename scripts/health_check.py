@@ -202,11 +202,13 @@ def main(report_path="health-report.md"):
             if symbol == "ETH":
                 # Five good price signals can mask the loss of the only on-chain signal.
                 mvrv = next((i for i in items if i.get("key") == "mvrv"), {})
-                valid = (signal_fresh(mvrv) and mvrv["value"] > 0 and mvrv.get("maxAgeDays") == 8
+                valid = (signal_fresh(mvrv) and mvrv["value"] > 0 and mvrv.get("maxAgeDays") == 2
+                         and mvrv.get("source") == "Coin Metrics" and mvrv["asOf"][:10] < now_utc().date().isoformat()
+                         and within(mvrv.get("completedAt"), 48)
                          and mvrv.get("op") == "<" and mvrv.get("threshold") == 1
                          and mvrv.get("triggered") is (mvrv["value"] < 1))
                 check("研究快照: ETH MVRV 有效且参与判断", valid,
-                      f"观测日 {mvrv.get('asOf')}，数值 {mvrv.get('value')}，有效期 8 天")
+                      f"观测日 {mvrv.get('asOf')}，数值 {mvrv.get('value')}，Coin Metrics 日终计算完成于 {mvrv.get('completedAt')}")
             deriv = a.get("derivatives") or {}
             fresh = [k for k in ("funding", "long_short", "top_position", "dvol", "rr25")
                      if isinstance(deriv.get(k), dict) and not deriv[k].get("carriedForward")
