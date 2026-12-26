@@ -77,3 +77,51 @@ class WhaleFallback(unittest.TestCase):
         self.assertEqual(result['as_of']['whale_top100_pct'], yesterday)
         self.assertEqual(result['whale_top100_source'], 'Etherscan')
         self.assertEqual(result['whale_top100_pct'], 10.01)
+
+
+class RoutescanFallback(unittest.TestCase):
+    def setUp(self):
+        self.rows = [{'chainId': '1', 'address': f'0x{i:040x}', 'balance': str(120000 * 10**18)}
+                     for i in range(100)]
+        self.rows[0].update(address=eth.BEACON_DEPOSIT, balance=str(90000000 * 10**18))
+        self.rows[3]['address'] = sorted(eth.WALLET_ADDRESSES)[0]
+
+    def test_live_balance_and_wallet_types_with_unordered_replies(self):
+        import io
+        import json
+
+        def rpc(req, timeout):
+            batch = json.loads(req.data)
+            codes = {0: '0xab', 1: '0xcc', 2: eth.WALLET_SIMPLE, 3: '0xff', 4: '0xef0100' + '12' * 20}
+            replies = [{'id': r['id'], 'result': codes.get(r['id'], '0x')} for r in reversed(batch)]
+            return io.BytesIO(json.dumps(replies).encode())
+
+        with patch.object(eth, 'http_get', side_effect=[None, json.dumps({'items': self.rows})]), \
+                patch.object(eth.urllib.request, 'urlopen', side_effect=rpc) as get:
+            self.assertEqual(eth.whale_observation(120000000), (9.8, 'Routescan'))
+            self.assertEqual(get.call_count, 4)
+
+    def test_wrong_chain_repeated_or_unsorted_data_rejected_before_rpc(self):
+        import json
+        for bad in [{'chainId': '10'}, {'address': eth.BEACON_DEPOSIT}, {'balance': 'bad'},
+                    {'balance': str(130000 * 10**18)}]:
+            rows = [dict(r) for r in self.rows]
+            rows[9].update(bad)
+            with patch.object(eth, 'http_get', return_value=json.dumps({'items': rows})), \
+                    patch.object(eth, 'account_codes') as rpc:
+                self.assertIsNone(eth.routescan_concentration(120000000))
+                rpc.assert_not_called()
+
+    def test_rpc_must_return_each_code_exactly_once(self):
+        import io
+        import json
+        row = {'id': 0, 'result': '0x'}
+        for reply in [[row], [row, row], [row, {'id': 1, 'error': {}}], [row, {'id': 1, 'result': '0x1'}]]:
+            with patch.object(eth.urllib.request, 'urlopen', return_value=io.BytesIO(json.dumps(reply).encode())):
+                self.assertIsNone(eth.account_codes(['a', 'b']))
+
+    def test_rpc_outage_uses_html_fallback(self):
+        import json
+        with patch.object(eth, 'http_get', side_effect=[None, json.dumps({'items': self.rows}), table(accounts())]), \
+                patch.object(eth.urllib.request, 'urlopen', side_effect=TimeoutError):
+            self.assertEqual(eth.whale_observation(120000000), (9.7, 'Etherscan'))

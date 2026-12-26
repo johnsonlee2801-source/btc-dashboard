@@ -7,7 +7,7 @@ ETH 链上观察 - 数据抓取脚本
 数据源（全免费）：
 - CoinGecko API: ETH 价格、供应量
 - Coin Metrics community API: 持币地址数（余额 > 0）、日活跃地址
-- Blockscout API / Etherscan 公开榜单: 前 100 地址持仓占比
+- Blockscout API / Routescan + Ethereum RPC / Etherscan 公开榜单: 前 100 地址持仓占比
 - 以太坊公共节点 (publicnode): 最近 24 小时基础费销毁量
 - DefiLlama: 以太坊链上稳定币市值
 - validatorqueue.com: 质押总量与质押占比（页面内嵌逐日数据，不需要 API key；beaconcha.in 现在要 key）
@@ -21,6 +21,7 @@ ETH 链上观察 - 数据抓取脚本
 长期持有占比、持仓分层这两项目前没有可用的免费来源，固定为 null（不编造估计值）。
 """
 
+import http.client
 import json, math, urllib.request, urllib.error, urllib.parse, time, os, re
 from html.parser import HTMLParser
 from datetime import datetime, timezone, timedelta, date
@@ -254,10 +255,89 @@ def etherscan_concentration(page):
     return pct if 0 < pct < 100 else None
 
 
-def whale_observation():
+ROUTESCAN_TOP = 'https://api.routescan.io/v2/network/mainnet/evm/1/addresses?sort=balance,desc&limit=100'
+# Routescan lacks wallet tags. Retain known contract wallets only if ranked
+# by today's live balances. Labels checked against Etherscan and proxy code.
+WALLET_ADDRESSES = {
+    '0x3bfc20f0b9afcace800d73d2191166ff16540258',  # Polkadot MultiSig
+    '0x376c3e5547c68bc26240d8dcc6729fff665a4448',  # Iconomi MultiSig
+    '0xafcd96e580138cfa2332c632e66308eacd45c5da',  # Gemini cold wallet
+    '0x220866b1a2219f40e72f5c628b65d54268ca3a9d',  # Safe 1.1.1
+}
+# Minimal proxy to the verified WalletSimple multisig implementation.
+WALLET_SIMPLE = '0x363d3d373d3d3d363d73e5dcdc13b628c2df813db1080367e929c1507ca05af43d82803e903d91602b57fd5bf3'
+
+
+def account_codes(addresses):
+    """Check the entire ranking on Ethereum. RPC batch replies can be unordered."""
+    codes = {}
+    for start in range(0, len(addresses), 25):
+        batch = [{'jsonrpc': '2.0', 'id': i, 'method': 'eth_getCode', 'params': [addr, 'latest']}
+                 for i, addr in enumerate(addresses[start:start + 25], start)]
+        req = urllib.request.Request(ETH_RPC, data=json.dumps(batch).encode(),
+                                     headers={'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                replies = json.load(response)
+        except (OSError, ValueError, http.client.HTTPException) as exc:
+            log(f'  ETH 地址类型查询失败: {exc}')
+            return None
+        if not isinstance(replies, list) or len(replies) != len(batch):
+            return None
+        for reply in replies:
+            if not isinstance(reply, dict) or 'error' in reply:
+                return None
+            idx, code = reply.get('id'), reply.get('result')
+            if (type(idx) is not int or not start <= idx < start + len(batch) or idx in codes
+                    or not isinstance(code, str) or not re.fullmatch('0x(?:[a-fA-F0-9]{2})*', code)):
+                return None
+            codes[idx] = code.lower()
+    return [codes[i] for i in range(len(addresses))]
+
+
+def routescan_concentration(supply):
+    """Use live ETH balances in wei, RPC contract types and this run's CoinGecko supply."""
+    if not isinstance(supply, (int, float)) or not 100_000_000 < supply < 200_000_000:
+        return None
+    data = safe_json(http_get(ROUTESCAN_TOP, timeout=25))
+    rows = data.get('items') if isinstance(data, dict) else None
+    if not isinstance(rows, list) or len(rows) != 100:
+        return None
+    balances = {}
+    previous = None
+    for row in rows:
+        if not isinstance(row, dict) or row.get('chainId') != '1':
+            return None
+        addr, raw = str(row.get('address')).lower(), str(row.get('balance'))
+        if (not re.fullmatch('0x[0-9a-f]{40}', addr) or addr in balances
+                or not re.fullmatch('[1-9][0-9]{0,29}', raw)):
+            return None
+        balance = int(raw)
+        if previous is not None and balance > previous:
+            return None
+        balances[addr] = previous = balance
+    if next(iter(balances)) != BEACON_DEPOSIT:
+        return None
+    codes = account_codes(list(balances))
+    if not codes or codes[0] == '0x':
+        return None
+    holders = [bal for (addr, bal), code in zip(balances.items(), codes)
+               if code in ('0x', WALLET_SIMPLE) or addr in WALLET_ADDRESSES
+               or re.fullmatch('0xef0100[0-9a-f]{40}', code)]  # EIP-7702 delegated account
+    pct = round(sum(holders) / 10**18 / supply * 100, 2)
+    if 0 < pct < 100:
+        log(f'  ✅ Routescan 前100地址占比: {pct}% (RPC 核验 {len(codes)} 个地址，计入 {len(holders)} 个)')
+        return pct
+    return None
+
+
+def whale_observation(supply=None):
     value = fetch_whale_concentration()
     if value is not None:
         return value, 'Blockscout'
+    value = routescan_concentration(supply)
+    if value is not None:
+        return value, 'Routescan'
     log('  尝试 Etherscan 前 100 地址公开榜单')
     page = http_get(ETHERSCAN_ACCOUNTS, headers={'Accept': 'text/html'}, timeout=25)
     value = etherscan_concentration(page)
@@ -453,7 +533,7 @@ def main():
         if result[f] is not None:
             as_of[f] = addr['as_of']
 
-    result['whale_top100_pct'], result['whale_top100_source'] = whale_observation()
+    result['whale_top100_pct'], result['whale_top100_source'] = whale_observation(result['circulating_supply'])
     if result['whale_top100_pct'] is not None:
         as_of['whale_top100_pct'] = today.isoformat()
 
