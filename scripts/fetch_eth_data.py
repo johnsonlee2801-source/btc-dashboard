@@ -7,7 +7,7 @@ ETH 链上观察 - 数据抓取脚本
 数据源（全免费）：
 - CoinGecko API: ETH 价格、供应量
 - Coin Metrics community API: 持币地址数（余额 > 0）、日活跃地址
-- Blockscout API: 前 100 地址持仓占比（Etherscan 会拦截 GitHub 服务器，Blockscout 不会）
+- Blockscout API / Etherscan 公开榜单: 前 100 地址持仓占比
 - 以太坊公共节点 (publicnode): 最近 24 小时基础费销毁量
 - DefiLlama: 以太坊链上稳定币市值
 - validatorqueue.com: 质押总量与质押占比（页面内嵌逐日数据，不需要 API key；beaconcha.in 现在要 key）
@@ -22,6 +22,7 @@ ETH 链上观察 - 数据抓取脚本
 """
 
 import json, math, urllib.request, urllib.error, urllib.parse, time, os, re
+from html.parser import HTMLParser
 from datetime import datetime, timezone, timedelta, date
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -133,10 +134,11 @@ WALLET_CONTRACT = re.compile(r"GnosisSafe|SafeProxy|\bSafe\b|Wallet|MultiSig", r
 def fetch_blockscout_top_accounts(pages=2):
     """Blockscout 富豪榜前 N×50 个地址：[(名称, 是否合约, 余额ETH)]，附带总供应量。"""
     accounts, params, supply = [], {}, None
+    seen = set()
     for _ in range(pages):
         url = BLOCKSCOUT_ADDRESSES + ("?" + urllib.parse.urlencode(params) if params else "")
         d = safe_json(http_get(url, headers={"Accept": "application/json"}, timeout=25))
-        if not d or not d.get("items"):
+        if not isinstance(d, dict) or not isinstance(d.get("items"), list):
             break
         if supply is None:
             try:
@@ -145,12 +147,18 @@ def fetch_blockscout_top_accounts(pages=2):
                 supply = None
         for x in d["items"]:
             try:
+                addr = str(x["hash"]).lower()
                 bal = int(x["coin_balance"]) / 1e18
-            except (KeyError, TypeError, ValueError):
-                continue
-            accounts.append((x.get("name") or "", bool(x.get("is_contract")), bal))
+                is_contract = x["is_contract"]
+            except (KeyError, TypeError, ValueError, OverflowError):
+                return [], None
+            if (not re.fullmatch(r'0x[0-9a-f]{40}', addr) or addr in seen or bal <= 0
+                    or not isinstance(is_contract, bool) or (accounts and bal > accounts[-1][2])):
+                return [], None
+            seen.add(addr)
+            accounts.append((str(x.get("name") or ""), is_contract, bal))
         params = d.get("next_page_params") or {}
-        if not params:
+        if not isinstance(params, dict) or not params or len(accounts) >= 100:
             break
         time.sleep(0.3)
     return accounts, supply
@@ -160,13 +168,104 @@ def fetch_whale_concentration():
     """前 100 地址中，剔除非持有者合约后的持仓占总供应比例。"""
     log("抓取鲸鱼地址集中度 (Blockscout)...")
     accounts, supply = fetch_blockscout_top_accounts()
-    if len(accounts) < 100 or not supply:
-        log(f"  ⚠️ 只取到 {len(accounts)} 个地址（需要 100），本项置空")
+    if len(accounts) < 100 or not supply or not math.isfinite(supply) or supply <= 0:
+        log(f"  ⚠️ 只取到 {len(accounts)} 个地址（需要 100）或总供应量无效")
         return None
     holders = [bal for name, is_contract, bal in accounts[:100] if not is_contract or WALLET_CONTRACT.search(name)]
     pct = round(sum(holders) / supply * 100, 2)
+    if not 0 < pct < 100:
+        return None
     log(f"  ✅ 前100地址占比（剔除 {100 - len(holders)} 个非持有者合约）: {pct}%")
     return pct
+
+
+ETHERSCAN_ACCOUNTS = 'https://etherscan.io/accounts?ps=100'
+BEACON_DEPOSIT = '0x00000000219ab540356cbb839cbe05303d7705fa'
+
+
+class _AccountTable(HTMLParser):
+    """Read the rank, address, type hints and supply share from Etherscan's accounts table."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.in_body = self.in_cell = False
+        self.cells, self.address, self.title, self.contract = [], '', '', False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'tbody':
+            self.in_body = True
+        elif self.in_body and tag == 'tr':
+            self.cells, self.address, self.title, self.contract = [], '', '', False
+        elif self.in_body and tag == 'td':
+            self.in_cell = True
+            self.cells.append('')
+        elif self.in_cell and len(self.cells) == 2:
+            attr = dict(attrs)
+            title = attr.get('title') or ''
+            if tag == 'a' and (attr.get('href') or '').startswith('/address/'):
+                self.address = attr['href'].split('/')[-1].lower()
+                self.title = title
+                # Proxies with a brand icon often lack the separate contract icon.
+                self.contract |= title.startswith('Proxy:')
+            self.contract |= title == 'Contract'
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.cells[-1] += data
+
+    def handle_endtag(self, tag):
+        if tag == 'td':
+            self.in_cell = False
+        elif tag == 'tr' and self.in_body:
+            self.rows.append((self.cells, self.address, self.title, self.contract))
+        elif tag == 'tbody':
+            self.in_body = False
+
+
+def etherscan_concentration(page):
+    """Etherscan already publishes each address's percentage of supply."""
+    if not page:
+        return None
+    parser = _AccountTable()
+    parser.feed(page)
+    parser.close()
+    if len(parser.rows) != 100:
+        return None
+    seen, shares, previous = set(), [], 100
+    for rank, (cells, address, title, contract) in enumerate(parser.rows, 1):
+        if (len(cells) < 5 or cells[0].strip() != str(rank) or address in seen
+                or not re.fullmatch(r'0x[0-9a-f]{40}', address)):
+            return None
+        # If contract markup disappears, never count the deposit contract as a whale.
+        if rank == 1 and (address != BEACON_DEPOSIT or not contract):
+            return None
+        seen.add(address)
+        raw = cells[4].strip()
+        if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', raw):
+            return None
+        share = float(raw[:-1])
+        if not 0 < share <= previous:
+            return None
+        previous = share
+        if not contract or WALLET_CONTRACT.search(cells[2] + ' ' + title):
+            shares.append(share)
+    pct = round(math.fsum(shares), 2)
+    return pct if 0 < pct < 100 else None
+
+
+def whale_observation():
+    value = fetch_whale_concentration()
+    if value is not None:
+        return value, 'Blockscout'
+    log('  尝试 Etherscan 前 100 地址公开榜单')
+    page = http_get(ETHERSCAN_ACCOUNTS, headers={'Accept': 'text/html'}, timeout=25)
+    value = etherscan_concentration(page)
+    if value is None:
+        log('  ⚠️ Etherscan 无完整可验证榜单，未获得新值')
+        return None, None
+    log(f'  ✅ Etherscan 前100地址占比（剔除非持有者合约）: {value}%')
+    return value, 'Etherscan'
 
 
 # ============================================================
@@ -354,7 +453,7 @@ def main():
         if result[f] is not None:
             as_of[f] = addr['as_of']
 
-    result['whale_top100_pct'] = fetch_whale_concentration()
+    result['whale_top100_pct'], result['whale_top100_source'] = whale_observation()
     if result['whale_top100_pct'] is not None:
         as_of['whale_top100_pct'] = today.isoformat()
 
@@ -388,6 +487,8 @@ def main():
             result[f], as_of[f] = carry_forward(previous, f, today)
             if as_of[f] is None:
                 del as_of[f]
+            elif f == 'whale_top100_pct':
+                result['whale_top100_source'] = previous.get('whale_top100_source') or 'Blockscout'
     if result.get('stake_conc_top5') is None:
         result['stake_conc_top5'], as_of['stake_conc_top5'] = carry_forward(previous, 'stake_conc_top5', today)
         if as_of.get('stake_conc_top5') is None:

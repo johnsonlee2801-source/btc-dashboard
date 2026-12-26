@@ -7,7 +7,7 @@
   "circulating_supply": 122338017.59295717,
   "holder_count": 218199490,
   "active_addr_7d": 702511,
-  "whale_top100_pct": null,
+  "whale_top100_pct": 13.11,
   "burn_rate_daily": 26.6,
   "stablecoin_mcap_b": 130.59,
   "stablecoin_change_30d": 1.85,
@@ -48,6 +48,8 @@
     "stablecoin_change_30d": "2026-12-26",
     "staked_pct": "2026-12-24",
     "total_staked": "2026-12-24",
-    "stake_conc_top5": "2026-12-26"
-  }
+    "stake_conc_top5": "2026-12-26",
+    "whale_top100_pct": "2026-12-26"
+  },
+  "whale_top100_source": "Etherscan"
 }

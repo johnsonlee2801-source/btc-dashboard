@@ -36,6 +36,7 @@ SOURCES = {
     'DefiLlama': 'https://defillama.com/',
     'validatorqueue': 'https://www.validatorqueue.com/',
     'Blockscout': 'https://eth.blockscout.com/',
+    'Etherscan': 'https://etherscan.io/accounts?ps=100',
     'Ethereum RPC': 'https://ethereum.org/en/developers/docs/apis/json-rpc/',
     'FlowHunt 计算': 'https://btc.flowhunt.net/#method',
 }
@@ -592,6 +593,8 @@ def main():
                     ('holder_count', '非零余额地址', '', 'Coin Metrics'), ('active_addr_7d', '7日均活跃地址', '', 'Coin Metrics'),
                     ('stablecoin_mcap_b', '链上稳定币规模', ' B USD', 'DefiLlama'), ('stablecoin_change_30d', '稳定币 30天变化', '%', 'DefiLlama')):
                 observed = dates.get(key)
+                if key == 'whale_top100_pct' and legacy.get('whale_top100_source') == 'Etherscan':
+                    src = 'Etherscan'
                 if key == 'burn_issuance_pct':
                     deps = [dates.get('burn_rate_daily'), dates.get('total_staked')]
                     observed = min(deps) if all(deps) else None
@@ -599,7 +602,7 @@ def main():
                               **metric(legacy.get(key), observed, src, 72,
                                        '近 7200 个区块基础费销毁估算，不含 blob 费用。' if key == 'burn_rate_daily' else
                                        '销毁量 ÷ 由质押量估算的共识层增发，非完整增发统计。' if key == 'burn_issuance_pct' else
-                                       '前 100 个地址含质押合约、交易所与跨链桥，不等于巨鲸实体。' if key == 'whale_top100_pct' else
+                                       '按余额排名取前 100 个地址，排除已识别的非钱包合约，保留交易所及多签钱包。不同来源的合约标签可能有差异，地址不等于独立持有人。' if key == 'whale_top100_pct' else
                                        '只统计流动性质押协议（Lido 等）前五家占比，不含交易所直接质押与独立验证者。' if key == 'stake_conc_top5' else '')})
             asset['facts'] = facts
         assets[symbol] = asset
