@@ -36,7 +36,7 @@
 
 - [Coin Metrics Community](https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=eth&metrics=CapMVRVCur,PriceUSD,AssetEODCompletionTime&frequency=1d&paging_from=end&page_size=10) 提供日度 MVRV、美元价格和日终完成时间。按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名、非商业使用。本站解析日度值，计算实现价格、信号和历史回测。
 - 历史库存入独立的 cm_eth_mvrv、cm_eth_price_usd、cm_eth_eod_completion 序列。首次拉取全史，常规刷新校对最近 32 天。实现价格为同日美元价格除以 MVRV。回测仅使用决策日 UTC 收盘前已经完成且有效的值，收益参考 Binance 日收盘。历史补录不倒填到发布前。
-- 每小时第 13 分钟检查新数据或修订，有变化时发起原有快照流程。日线 D 在 D+1 零点 UTC 收盘，D+2 收盘时仍未取得 D+1 的值即告警，D+3 零点起不再使用 D。上游任务和 GitHub 调度可能延迟。
+- 每小时第 13 分钟检查新数据或修订，有变化时发起原有快照流程。数据未变时核对线上版本，若仓库快照已生成至少 15 分钟且线上 MVRV 仍落后，自动补发部署。日线 D 在 D+1 零点 UTC 收盘，D+2 收盘时仍未取得 D+1 的值即告警，D+3 零点起不再使用 D。上游任务和 GitHub 调度可能延迟。
 
 ### BGeometrics 免费额度
 

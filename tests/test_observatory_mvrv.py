@@ -37,6 +37,17 @@ class CoinMetricsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cm.parse({'data': [row(), row()]}, NOW)
 
+    def test_deploy_only_on_confirmed_stale_production(self):
+        def doc(clock, value):
+            signal = {'key': 'mvrv', 'asOf': '2026-12-25', 'value': value, 'source': cm.SOURCE}
+            return {'generatedAt': '2026-12-26T' + clock + ':00+00:00',
+                    'assets': {'ETH': {'groups': [{'items': [signal]}]}}}
+        target = doc('11:30', 0.83)
+        self.assertTrue(cm.needs_deploy(target, doc('10:00', 0.72), NOW))
+        self.assertFalse(cm.needs_deploy(target, doc('10:00', 0.83), NOW))
+        self.assertFalse(cm.needs_deploy(target, doc('11:40', 0.84), NOW))
+        self.assertFalse(cm.needs_deploy(doc('11:55', 0.83), doc('10:00', 0.72), NOW))
+
     def test_no_partial_bootstrap_and_no_loss_on_outage(self):
         store = {'series': {'eth_mvrv': {'2026-12-19': 0.72}}}
         self.assertTrue(cm.refresh(store, NOW, lambda _: {'data': [row()]}))

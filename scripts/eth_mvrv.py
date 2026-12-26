@@ -85,6 +85,20 @@ def available_history(series):
     return available
 
 
+def needs_deploy(expected, live, now):
+    """Recover a missed workflow_run, allowing an in-flight deployment time to finish."""
+    def item(doc):
+        return next((i for g in doc['assets']['ETH']['groups']
+                     for i in g['items'] if i['key'] == 'mvrv'), {})
+
+    wanted, served = item(expected), item(live)
+    built = datetime.fromisoformat(expected['generatedAt'])
+    if (not wanted.get('asOf') or wanted.get('source') != SOURCE or
+            now - built < timedelta(minutes=15) or datetime.fromisoformat(live['generatedAt']) >= built):
+        return False
+    return any(wanted.get(k) != served.get(k) for k in ('source', 'asOf', 'value', 'completedAt'))
+
+
 def probe():
     """Hourly read-only probe. Only request a rebuild on new or corrected observations."""
     now = datetime.now(timezone.utc)
@@ -105,9 +119,16 @@ def probe():
                (latest == max(prior) and any(tuple(old.get(k, {}).get(d) for k in (KEY, PRICE, DONE)) != row
                                              for d, row in rows.items())))
     print(f'ETH MVRV {latest}: {rows[latest][0]:.6f}, rebuild={changed}')
-    if changed:
+    action = 'refresh' if changed else None
+    if not changed:
+        expected = json.loads((Path(__file__).resolve().parents[1] / 'data/observatory.json').read_text())
+        live = chain.get_json('https://btc.flowhunt.net/data/observatory.json')
+        if needs_deploy(expected, live, now):
+            action = 'publish'
+            print('Live ETH MVRV is behind the repository; requesting deployment')
+    if action:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-            print('refresh=true', file=output)
+            print(action + '=true', file=output)
 
 
 if __name__ == '__main__':
