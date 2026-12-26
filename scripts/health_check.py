@@ -199,6 +199,14 @@ def main(report_path="health-report.md"):
             items = [i for g in a.get("groups") or [] for i in g.get("items") or [] if isinstance(i, dict)]
             known = sum(1 for i in items if signal_fresh(i))
             check(f"研究快照: {symbol} 有效信号 ≥{minimum}", known >= minimum, f"{known}/{len(items)} 项有新鲜数据")
+            if symbol == "ETH":
+                # Five good price signals can mask the loss of the only on-chain signal.
+                mvrv = next((i for i in items if i.get("key") == "mvrv"), {})
+                valid = (signal_fresh(mvrv) and mvrv["value"] > 0 and mvrv.get("maxAgeDays") == 8
+                         and mvrv.get("op") == "<" and mvrv.get("threshold") == 1
+                         and mvrv.get("triggered") is (mvrv["value"] < 1))
+                check("研究快照: ETH MVRV 有效且参与判断", valid,
+                      f"观测日 {mvrv.get('asOf')}，数值 {mvrv.get('value')}，有效期 8 天")
             deriv = a.get("derivatives") or {}
             fresh = [k for k in ("funding", "long_short", "top_position", "dvol", "rr25")
                      if isinstance(deriv.get(k), dict) and not deriv[k].get("carriedForward")

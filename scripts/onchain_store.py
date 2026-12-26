@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 BASE = 'https://api.bitcoin-data.com/v1/'
 DOC = 'https://api.bitcoin-data.com/swagger-ui/index.html'
 MAX_CALLS = 8
+ETH_MVRV_DELAY_DAYS = 7  # free /eth-mvrv publishes through UTC today minus seven days
 HOURLY_LIMIT, DAILY_LIMIT = 9, 14   # one below the published 10/h and 15/day
 FETCH_ERRORS = (urllib.error.URLError, OSError, ValueError, http.client.HTTPException)
 
@@ -30,7 +31,7 @@ SERIES = {
     'sth_cost': ('realized-price-sth', 20),
     'sth_profit': ('percent-sth-in-profit', 20),
     'supply_profit': ('supply-in-profit-pct', 20),
-    'eth_mvrv': ('eth-mvrv', 44),
+    'eth_mvrv': ('eth-mvrv', 3),  # minimum retry interval only when behind the public release
     # The snapshot adds yesterday's value daily; whole series only back-fill history,
     # and these endpoints publish ~5 days later than the snapshot anyway.
     'mvrv': ('mvrv', 168),
@@ -151,6 +152,11 @@ def due(store, now):
 
     def stale_key(k):
         age = age_hours(k)
+        if k == 'eth_mvrv':
+            # A successful request can still return yesterday's release. Check the
+            # observation date, not time since download, and stop once caught up.
+            target = (now.date() - timedelta(days=ETH_MVRV_DELAY_DAYS)).isoformat()
+            return max(store['series'][k]) < target and (age is None or age >= SERIES[k][1])
         if age is None or age >= SERIES[k][1]:
             return True
         return SERIES[k][1] <= 24 and age >= RETRY_BEHIND_HOURS and behind(store, k, now)
@@ -198,7 +204,10 @@ def refresh(store, now=None, fetch=get_json, max_calls=MAX_CALLS):
         endpoint = SERIES[key][0]
         budget -= 1
         try:
-            parsed = parse_series(call(BASE + endpoint), today)
+            raw = call(BASE + endpoint)
+            if key == 'eth_mvrv' and isinstance(raw, list):
+                raw = [row for row in raw if isinstance(row, dict) and (number(row.get('ethMvrv')) or 0) > 0]
+            parsed = parse_series(raw, today)
             if not parsed:
                 raise ValueError('empty series')
             store['series'].setdefault(key, {}).update(parsed)

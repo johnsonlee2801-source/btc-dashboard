@@ -75,7 +75,7 @@ NOTES = {
     'price_ma200w': '日收盘 ÷ 200 周均线（完整 UTC 周收盘均值）。',
     'fear': 'Alternative.me 恐慌与贪婪指数（BTC 市场情绪）。',
     'drawdown90': '距近 90 个完整日收盘高点的回撤，未使用日内最高价。',
-    'eth_mvrv': 'ETH 市值 ÷ 实现市值（BGeometrics）。该序列发布约晚 5–7 天，有效期按 8 天计。',
+    'eth_mvrv': 'ETH 市值 ÷ 实现市值（BGeometrics）。免费数据延迟 7 天发布，日期为实际观测日。超过 8 天不参与判断。',
 }
 
 
@@ -370,7 +370,7 @@ def publication_lag(symbol, key):
     if key in PRICE_KEYS:
         return 0  # closed daily candles and the fear index are out the same day
     if symbol == 'ETH' and key in ('mvrv', 'realized_price'):
-        return 6  # BGeometrics publishes ETH MVRV about a week late
+        return onchain_store.ETH_MVRV_DELAY_DAYS
     return 1      # BGeometrics series, and anything derived from them, land the next day
 
 

@@ -256,6 +256,8 @@ class OnchainStoreTests(unittest.TestCase):
             calls.append(url)
             if url.endswith('snapshot'):
                 return {'date': '2026-11-01', 'mvrv': 1.4, 'sopr': 1.0, 'puellMultiple': 1, 'realizedPrice': 5e4}
+            if url.endswith('eth-mvrv'):
+                return [{'d': '2026-10-26', 'ethMvrv': 0.72}]
             return [{'d': '2026-11-01', 'unixTs': 0, 'v': 2.0}]
         store, errors = onchain_store.refresh(store, now, fetch, max_calls=4)
         self.assertEqual(len(calls), 4)
@@ -341,6 +343,37 @@ class OnchainStoreTests(unittest.TestCase):
         store['series']['sth_profit'] = {'2026-11-06': 1.0}
         store['fetched']['sth_profit'] = (now - timedelta(hours=1)).isoformat()
         self.assertNotIn('sth_profit', onchain_store.due(store, now), 'just tried: wait before retrying')
+
+    def test_eth_refresh_uses_publication_date_and_respects_quota(self):
+        now = datetime(2026, 12, 26, 11, tzinfo=timezone.utc)
+        store = {'series': {k: {'2026-12-25': 1.0} for k in onchain_store.SERIES},
+                 'fetched': {k: now.isoformat() for k in onchain_store.SERIES}}
+        store['fetched']['_snapshot'] = now.isoformat()
+        store['series']['eth_mvrv'] = {'2026-12-17': 0.658}
+        store['fetched']['eth_mvrv'] = (now - timedelta(hours=43)).isoformat()
+        requests = []
+
+        def fetch(url):
+            requests.append(url)
+            return [{'d': '2026-12-19', 'ethMvrv': 0.7167},
+                    {'d': '2026-12-20', 'ethMvrv': 0}, {'d': '2026-12-21', 'mvrv': 0.65}]
+
+        onchain_store.refresh(store, now, fetch, max_calls=0)
+        self.assertFalse(requests)
+        onchain_store.refresh(store, now, fetch, max_calls=1)
+        self.assertEqual(requests, [onchain_store.BASE + 'eth-mvrv'])
+        self.assertEqual(store['series']['eth_mvrv'], {'2026-12-17': 0.658, '2026-12-19': 0.7167})
+        self.assertNotIn('eth_mvrv', onchain_store.due(store, now + timedelta(hours=12)))
+        self.assertIn('eth_mvrv', onchain_store.due(store, now + timedelta(hours=14)))
+
+    def test_eth_waits_after_a_late_release_then_retries_without_faking_dates(self):
+        now = datetime(2026, 12, 26, tzinfo=timezone.utc)
+        store = {'series': {k: {'2026-12-25': 1.0} for k in onchain_store.SERIES},
+                 'fetched': {k: now.isoformat() for k in onchain_store.SERIES}}
+        store['series']['eth_mvrv'] = {'2026-12-18': 0.6944}
+        self.assertNotIn('eth_mvrv', onchain_store.due(store, now + timedelta(hours=1)))
+        self.assertIn('eth_mvrv', onchain_store.due(store, now + timedelta(hours=6)))
+        self.assertEqual(max(store['series']['eth_mvrv']), '2026-12-18')
 
     def test_rate_limit_stops_the_run_and_keeps_old_data(self):
         now = datetime(2026, 11, 2, tzinfo=timezone.utc)

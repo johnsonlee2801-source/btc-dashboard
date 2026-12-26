@@ -53,6 +53,19 @@ class BuildContractTests(unittest.TestCase):
         cls.btc = B.build_asset('BTC', closes, store, fear, NOW)
         cls.eth = B.build_asset('ETH', closes, {'series': {'eth_mvrv': store['series']['mvrv']}}, fear, NOW)
 
+    def test_eth_mvrv_available_from_day_seven_expires_after_day_eight(self):
+        self.assertEqual(B.publication_lag('ETH', 'mvrv'), 7)
+        self.assertEqual(B.publication_lag('ETH', 'realized_price'), 7)
+        self.assertEqual(B.publication_lag('BTC', 'mvrv'), 1)
+        closes = synthetic_closes()
+        for age in (7, 8, 9):
+            day = (NOW.date() - timedelta(days=age)).isoformat()
+            asset = B.build_asset('ETH', closes, {'series': {'eth_mvrv': {day: 0.72}}}, {}, NOW)
+            item = next(i for i in asset['groups'][0]['items'] if i['key'] == 'mvrv')
+            self.assertEqual(item['asOf'], day)
+            self.assertIs(item['triggered'], True if age <= 8 else None)
+            self.assertEqual(asset['score']['known'], 6 if age <= 8 else 5)
+
     def test_btc_payload_has_every_section_the_page_reads(self):
         for key in ('groups', 'metrics', 'score', 'verdict', 'scoreHistory', 'combo', 'scoreBacktest', 'band',
                     'cohorts', 'ladder', 'history'):
