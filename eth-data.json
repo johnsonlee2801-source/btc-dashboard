@@ -1,32 +1,32 @@
 {
-  "timestamp": "2026-12-29T07:15:37.261612+00:00",
-  "timestamp_cn": "2026-12-29 15:15 GMT+8",
-  "price_usd": 1569.93,
-  "price_change_24h": 2.32098,
-  "market_cap": 192075635116,
-  "circulating_supply": 122346831.81182703,
-  "holder_count": 218537341,
-  "active_addr_7d": 711768,
-  "whale_top100_pct": 13.22,
+  "timestamp": "2026-12-30T06:38:29.198806+00:00",
+  "timestamp_cn": "2026-12-30 14:38 GMT+8",
+  "price_usd": 1573.86,
+  "price_change_24h": 0.02787,
+  "market_cap": 192561931926,
+  "circulating_supply": 122349758.77169152,
+  "holder_count": 218652146,
+  "active_addr_7d": 718744,
+  "whale_top100_pct": 13.3,
   "whale_top100_source": "Routescan",
-  "burn_rate_daily": 38.2,
-  "stablecoin_mcap_b": 131.13,
-  "stablecoin_change_30d": 2.22,
-  "staked_pct": 36.35,
-  "total_staked": 44465077,
-  "stake_conc_top5": 36.5,
+  "burn_rate_daily": 48.8,
+  "stablecoin_mcap_b": 130.97,
+  "stablecoin_change_30d": 2.2,
+  "staked_pct": 36.38,
+  "total_staked": 44510973,
+  "stake_conc_top5": 36.0,
   "stake_conc_leaders": [
     {
       "name": "Lido Liquid Staking",
-      "pct": 21.9
+      "pct": 21.6
     },
     {
       "name": "Binance staked ETH",
-      "pct": 8.3
+      "pct": 8.2
     },
     {
       "name": "ether.fi Stake",
-      "pct": 4.5
+      "pct": 4.4
     },
     {
       "name": "Rocket Pool",
@@ -37,19 +37,19 @@
       "pct": 0.8
     }
   ],
-  "issuance_daily": 3038,
-  "burn_issuance_pct": 1.26,
+  "issuance_daily": 3040,
+  "burn_issuance_pct": 1.61,
   "lth_pct": null,
   "distribution": null,
   "as_of": {
-    "holder_count": "2026-12-28",
-    "active_addr_7d": "2026-12-28",
-    "whale_top100_pct": "2026-12-29",
-    "burn_rate_daily": "2026-12-29",
-    "stablecoin_mcap_b": "2026-12-29",
-    "stablecoin_change_30d": "2026-12-29",
-    "staked_pct": "2026-12-28",
-    "total_staked": "2026-12-28",
-    "stake_conc_top5": "2026-12-29"
+    "holder_count": "2026-12-29",
+    "active_addr_7d": "2026-12-29",
+    "whale_top100_pct": "2026-12-30",
+    "burn_rate_daily": "2026-12-30",
+    "stablecoin_mcap_b": "2026-12-30",
+    "stablecoin_change_30d": "2026-12-30",
+    "staked_pct": "2026-12-29",
+    "total_staked": "2026-12-29",
+    "stake_conc_top5": "2026-12-30"
   }
 }
